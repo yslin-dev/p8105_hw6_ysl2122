@@ -1,0 +1,18 @@
+---
+title: "Homework 6"
+author: "Yuyi Lin"
+date: "2026-11-30"
+output: github_document
+---
+
+```{r message=FALSE, warning=FALSE}
+library(tidyverse)
+```
+
+# Problem 1
+
+```{r}
+library(p8105.datasets)
+data("weather_df")
+```
+
