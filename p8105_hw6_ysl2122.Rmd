@@ -126,8 +126,10 @@ bootstrap_df =
   select(r_squared, beta_ratio)
 ```
 
-Use 5000 bootstrap samples and, for each bootstrap sample, produce estimates of these two quantities. Plot the distribution of your estimates, and describe these in words. Using the 5000 bootstrap estimates, identify the 2.5% and 97.5% quantiles to provide a 95% confidence interval for 𝑟̂ 2
- and 𝛽̂ 1𝛽̂ 2
+Use 5000 bootstrap samples and, for each bootstrap sample, produce estimates of these two quantities. Plot the distribution of your estimates, and describe these in words. 
+ 
+Note: broom::glance() is helpful for extracting 𝑟̂ 2
+ from a fitted regression, and broom::tidy() (with some additional wrangling) should help in computing 𝛽̂ 1𝛽̂ 2
 
 ```{r}
 bootstrap_df |> 
@@ -145,9 +147,17 @@ bootstrap_df |>
     y = "Density")
 ```
 
-Note: broom::glance() is helpful for extracting 𝑟̂ 2
- from a fitted regression, and broom::tidy() (with some additional wrangling) should help in computing 𝛽̂ 1𝛽̂ 2
-
+Using the 5000 bootstrap estimates, identify the 2.5% and 97.5% quantiles to provide a 95% confidence interval for 𝑟̂ 2
+ and 𝛽̂ 1𝛽̂ 2
+ 
+```{r}
+bootstrap_df |> 
+  summarize(
+    rci_lower = quantile(r_squared, 0.025), 
+    rci_upper = quantile(r_squared, 0.975),
+    Bci_lower = quantile(beta_ratio, 0.025), 
+    Bci_upper = quantile(beta_ratio, 0.975))
+```
 
 # Problem 3
 In this problem, you will analyze data gathered to understand the effects of several variables on a child’s birthweight. This dataset, available here, consists of roughly 4000 children and includes the following variables:
