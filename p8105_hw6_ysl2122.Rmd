@@ -8,7 +8,6 @@ output: github_document
 ```{r message=FALSE, warning=FALSE}
 library(tidyverse)
 library(p8105.datasets)
-data("weather_df")
 library(modelr)
 ```
 
@@ -57,7 +56,7 @@ fit_logistic |>
 
 Now run glm for each of the cities in your dataset, and extract the adjusted odds ratio (and CI) for solving homicides comparing male victims to female victims. Do this within a “tidy” pipeline, making use of purrr::map, list columns, and unnest as necessary to create a dataframe with estimated ORs and CIs for each city.
 
-- **used purr::map correctly?**
+- **used purrr::map correctly (returns numeric vector rather than list so don't need to unnest() final estimates)?**
 - **confirm confidence interval**
 - **confirm female is ref group**
 
@@ -102,22 +101,49 @@ The boostrap is helpful when you’d like to perform inference for a parameter /
 𝑟̂ 2
 𝛽̂ 1𝛽̂ 2
 
-- **didn't check cleaning yet**
+- **need cleaning?**
+- **used purrr map correctly?**
 
 ```{r}
-sim_df_nonconst |> 
-  modelr::bootstrap(n = 1000) |> 
+data("weather_df")
+set.seed(1)
+bootstrap_df = 
+  weather_df|> 
+  drop_na(tmax, tmin, prcp) |> 
+  modelr::bootstrap(n = 5000) |> 
   mutate(
-    models = map(strap, \(df) lm(y ~ x, data = df) ),
-    results = map(models, broom::tidy)) |> 
-  select(-strap, -models) |> 
-  unnest(results) |> 
-  group_by(term) |> 
-  summarize(boot_se = sd(estimate))
+    models = purrr::map(strap, \(df) lm(tmax ~ tmin + prcp, data = df)),
+    r_squared = purrr::map_dbl(models, \(fit) broom::glance(fit) |> 
+      pull(r squared)),
+    beta_ratio = purrr::map_dbl(models,\(fit) broom::tidy(fit) |> 
+    filter(term %in% c("tmin", "prcp")) |> 
+    select(term, estimate) |> 
+    pivot_wider(
+      names_from = term,
+      values_from = estimate) |> 
+      mutate(ratio = tmin/prcp) |> 
+      pull(ratio))) |> 
+  select(r_squared, beta_ratio)
 ```
 
 Use 5000 bootstrap samples and, for each bootstrap sample, produce estimates of these two quantities. Plot the distribution of your estimates, and describe these in words. Using the 5000 bootstrap estimates, identify the 2.5% and 97.5% quantiles to provide a 95% confidence interval for 𝑟̂ 2
  and 𝛽̂ 1𝛽̂ 2
+
+```{r}
+bootstrap_df |> 
+  ggplot(aes(x=r.squared)) + geom_density() +
+  labs(
+    title = "Boostrap Distribution of R-Squared",
+    x = "R-Squared",
+    y = "Density")
+
+bootstrap_df |> 
+  ggplot(aes(x=beta_ratio)) + geom_density() +
+  labs(
+    title = "Boostrap Distribution of Coefficient Ratio",
+    x = "Beat 1 / Beta 2",
+    y = "Density")
+```
 
 Note: broom::glance() is helpful for extracting 𝑟̂ 2
  from a fitted regression, and broom::tidy() (with some additional wrangling) should help in computing 𝛽̂ 1𝛽̂ 2
