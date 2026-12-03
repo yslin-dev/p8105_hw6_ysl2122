@@ -219,11 +219,12 @@ cv_df =
     train = purrr::map(train, as_tibble),
     test = purrr::map(test, as_tibble))
 
-cv_df |> 
+cv_df = 
+  cv_df |> 
   mutate(
-    hypothesized_mod = purrr::map(train, \(df) lm(bwt ~ blength + gaweeks + babysex + smoken + ppbmi, data = df)),
+    hypothesized_mod = purrr::map(train, \(df) lm(bwt ~ bhead + blength + gaweeks + babysex + smoken + ppbmi, data = df)),
     main_mod = purrr::map(train, \(df) lm(bwt ~ blength + gaweeks, data = df)),
-    interaction_mod = purrr::map(train, \(df) lm(bwt ~ bhead + blength + babysex, data = df))) |> 
+    interaction_mod = purrr::map(train, \(df) lm(bwt ~ bhead * blength * babysex, data = df))) |> 
   mutate(
     rmse_hypothesized = map2_dbl(hypothesized_mod, test, rmse),
     rmse_main = map2_dbl(main_mod, test, rmse),
