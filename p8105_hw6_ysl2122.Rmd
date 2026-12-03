@@ -187,7 +187,8 @@ birthweight_fit =
   data = birthweight_df) 
 
 birthweight_fit |> 
-  broom::tidy()
+  broom::tidy() |> 
+  knitr::kable(digits = 3)
 ```
 
 Compare your model to two others:
@@ -209,6 +210,35 @@ birthweight_df |>
 Make this comparison in terms of the cross-validated prediction error; use crossv_mc and functions in purrr as appropriate.
 
 Note that although we expect your model to be reasonable, model building itself is not a main idea of the course and we don’t necessarily expect your model to be “optimal”.
+
+```{r}
+set.seed(1)
+cv_df = 
+  modelr::crossv_mc(birthweight_df, 100) |> 
+  mutate(
+    train = purrr::map(train, as_tibble),
+    test = purrr::map(test, as_tibble))
+
+cv_df |> 
+  mutate(
+    hypothesized_mod = purrr::map(train, \(df) lm(bwt ~ blength + gaweeks + babysex + smoken + ppbmi, data = df)),
+    main_mod = purrr::map(train, \(df) lm(bwt ~ blength + gaweeks, data = df)),
+    interaction_mod = purrr::map(train, \(df) lm(bwt ~ bhead + blength + babysex, data = df))) |> 
+  mutate(
+    rmse_hypothesized = map2_dbl(hypothesized_mod, test, rmse),
+    rmse_main = map2_dbl(main_mod, test, rmse),
+    rmse_interaction = map2_dbl(interaction_mod, test, modelr::rmse))
+
+cv_df |> 
+  select(starts_with("rmse")) |> 
+  pivot_longer(
+    everything(),
+    names_to = "model", 
+    values_to = "rmse",
+    names_prefix = "rmse_") |> 
+  mutate(model = fct_inorder(model)) |> 
+  ggplot(aes(x = model, y = rmse)) + geom_violin()
+```
 
 
 
